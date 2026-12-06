@@ -18,7 +18,7 @@ REPORT_FILE="$2"
 cd "$PROJECT_DIR"
 
 # Only consider upgrades compatible with installed packages' peer dependencies,
-# e.g. hold back TypeScript majors until typescript-eslint supports them.
+# e.g. hold back a major until the packages that peer-depend on it support it.
 # Without this, `npm install` fails with ERESOLVE and no PR is opened.
 NCU=(npx npm-check-updates --peer)
 

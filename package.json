@@ -7,7 +7,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "lint": "astro sync && eslint .",
+    "lint": "astro sync && oxlint",
     "fmt": "prettier --write .",
     "fmt:check": "prettier --check ."
   },
@@ -16,21 +16,18 @@
     "@astrojs/mdx": "^8.1.2",
     "@astrojs/react": "^7.1.2",
     "@astrojs/rss": "^4.0.19",
-    "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@typescript-eslint/parser": "^8.72.1",
     "@webtui/css": "^0.1.10",
     "@webtui/theme-catppuccin": "^0.0.5",
     "@webtui/theme-gruvbox": "^0.0.3",
     "acorn": "^8.19.0",
     "astro": "^7.4.5",
-    "eslint": "^10.14.0",
-    "eslint-plugin-astro": "^3.2.1",
-    "globals": "^17.14.0",
     "lite-youtube-embed": "^0.3.4",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "prettier": "^3.9.10",
     "prettier-plugin-astro": "^1.1.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
@@ -41,7 +38,7 @@
     "rehype-slug": "^6.0.0",
     "remark-math": "^6.0.0",
     "tailwindcss": "^4.3.3",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.1"
+    "typescript": "^7.0.2",
+    "vite-plugin-oxlint": "^2.2.1"
   }
 }

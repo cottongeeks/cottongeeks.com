@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config'
 
 import react from '@astrojs/react'
 import tailwindcss from '@tailwindcss/vite'
+import oxlint from 'vite-plugin-oxlint'
 
 import mdx from '@astrojs/mdx'
 import { unified } from '@astrojs/markdown-remark'
@@ -43,6 +44,18 @@ export default defineConfig({
     format: 'file',
   },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [
+      tailwindcss(),
+      // Lint with oxlint on dev server start and on every HMR update. Dev-only: during
+      // `astro build` the plugin would run once per internal Vite build, the first time
+      // before content types are generated; `npm run lint` is the gate for CI instead.
+      { ...oxlint(), apply: 'serve' },
+    ],
+    server: {
+      // The background dev server (`astro dev --background`, the default for agents) writes
+      // its output to this file. Watching it would turn each oxlint report into an HMR update
+      // that re-runs oxlint, looping forever.
+      watch: { ignored: ['**/.astro/dev.log'] },
+    },
   },
 })
