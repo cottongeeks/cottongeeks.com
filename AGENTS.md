@@ -87,6 +87,8 @@ For logs, prefer `aws logs start-query` instead of `aws logs filter` because the
 
 Keep workflow YAML files declarative. Do not inline multiline or complex bash in `run:` blocks — extract any non-trivial shell logic into a script under .github/scripts/ and call it from the workflow step.
 
+Merging to `main` deploys the site. Non-major dependency upgrade PRs merge automatically once CI passes, as described in [Dependency upgrades](README.md#dependency-upgrades).
+
 ### Adding Articles
 
 1. Create MDX file in `src/content/articles/`

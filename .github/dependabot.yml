@@ -4,3 +4,11 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
+      day: 'thursday'
+    cooldown:
+      default-days: 3
+    # Majors stay in their own PRs, which are not merged automatically.
+    groups:
+      github-actions:
+        patterns: ['*']
+        update-types: ['minor', 'patch']

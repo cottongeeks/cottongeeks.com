@@ -8,9 +8,22 @@ on:
 jobs:
   upgrade:
     runs-on: ubuntu-latest
+    # The deps GitHub App token, not GITHUB_TOKEN, pushes and opens the PRs.
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
+    # Within-major upgrades merge on their own once CI passes; majors wait for review.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: minor
+            branch: deps/upgrades
+            title: 'deps: upgrade npm dependencies'
+            automerge: 'true'
+          - target: latest
+            branch: deps/npm-majors
+            title: 'deps: upgrade npm major versions'
+            automerge: 'false'
     steps:
       - uses: actions/checkout@v7
 
@@ -25,6 +38,8 @@ jobs:
 
       - name: Check for upgrades and apply in the repo root
         id: upgrades
+        env:
+          NCU_TARGET: ${{ matrix.target }}
         run: bash ./.github/scripts/dep-upgrades.sh
 
       # Apply (don't just check) formatting so any reformatting introduced by an
@@ -33,21 +48,23 @@ jobs:
         if: steps.upgrades.outputs.root_updated == 'true'
         run: npm run fmt
 
+      # Major upgrades open a PR even when they break the build, so CI on the
+      # PR shows what needs fixing instead of the scheduled run failing weekly.
       - name: Lint
-        if: steps.upgrades.outputs.root_updated == 'true'
+        if: matrix.automerge == 'true' && steps.upgrades.outputs.root_updated == 'true'
         run: npm run lint
 
       - name: Build
-        if: steps.upgrades.outputs.root_updated == 'true'
+        if: matrix.automerge == 'true' && steps.upgrades.outputs.root_updated == 'true'
         run: npm run build
 
-      - name: Create Pull Request
+      - name: Open pull request
         if: steps.upgrades.outputs.has_updates == 'true'
-        uses: peter-evans/create-pull-request@v8
+        uses: ./.github/actions/upgrade-pr
         with:
-          branch: deps/upgrades
-          title: 'deps: upgrade npm dependencies'
+          client-id: ${{ secrets.DEPS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEPS_APP_PRIVATE_KEY }}
+          branch: ${{ matrix.branch }}
+          title: ${{ matrix.title }}
           body: ${{ steps.upgrades.outputs.body }}
-          commit-message: 'deps: upgrade npm dependencies'
-          labels: dependencies
-          delete-branch: true
+          automerge: ${{ matrix.automerge }}

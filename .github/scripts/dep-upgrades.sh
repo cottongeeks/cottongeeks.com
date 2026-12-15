@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Orchestrate npm dependency upgrades for the repo root and emit workflow outputs.
 #
-# Expects $GITHUB_OUTPUT to be set by GitHub Actions.
+# Expects $GITHUB_OUTPUT to be set by GitHub Actions, and NCU_TARGET
+# (see dep-upgrades-check.sh).
 # Runs from anywhere inside the repo checkout.
 #
 # Outputs written to $GITHUB_OUTPUT:
@@ -43,7 +44,13 @@ EOF_MARKER=$(dd if=/dev/urandom bs=15 count=1 status=none | base64)
   echo "body<<$EOF_MARKER"
   echo "## Dependency Upgrades"
   echo ""
-  echo "Weekly npm dependency upgrades for the repo root."
+  if [ "${NCU_TARGET:-latest}" = "latest" ]; then
+    echo "Weekly npm upgrades including new major versions. This PR is not"
+    echo "merged automatically. Review the changelogs before merging."
+  else
+    echo "Weekly npm upgrades within current major versions. This PR merges"
+    echo "automatically once CI passes."
+  fi
   echo ""
   echo "### /"
   echo ""
