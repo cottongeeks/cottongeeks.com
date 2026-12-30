@@ -2,28 +2,29 @@
 
 ## Project Overview
 
-This is **cottongeeks.com**, the website and blog of the Cottongeeks LLC consultancy. Astro renders its pages on a server (a Lambda Web Function), articles are Markdown with MDX-style component tags that mount Effect UI components in the browser, and the homepage background is Conway's Game of Life.
+This is **cottongeeks.com**, the website and blog of the Cottongeeks LLC consultancy. Astro builds every page to static HTML for S3 behind CloudFront, `/admin` is a separate Effect server meant for a Lambda Web Function, articles are Markdown with MDX-style component tags that mount Effect UI components in the browser, and the homepage background is Conway's Game of Life.
 
 ## Development Commands
 
 ```bash
 npm run dev            # Development server
-npm run build          # Production build into dist/ (dist/server + dist/client)
-npm start              # Run the production build (HOST/PORT as for @astrojs/node)
+npm run build          # Static build into dist/, every page as an HTML file
+npm run preview        # Serve dist/ locally
+npm run admin          # Run the admin server (HOST/PORT, default localhost:4322)
 npm run lint           # astro sync + oxlint (type-aware, via tsgolint)
 npm run typecheck      # astro sync + tsc (TypeScript 7), with articles' frontmatter and component tags checked
 npm test               # vitest
 npm run fmt            # oxfmt
 npm run fmt:check
-npm run deploy:scratch # Build, bundle and deploy to a scratch Lambda Web Function
+npm run deploy:scratch # Deploy to the scratch Lambda Web Function (still targets the old server build; see Deployment)
 ```
 
 ## Architecture
 
 ### Tech Stack
 
-- **Astro 7** - `output: 'server'` with the Node adapter; route caching; Vite 8 (Rolldown)
-- **Effect 4** - Schemas (frontmatter, component props), services and layers, and the HTTP router the admin runs on
+- **Astro 7** - `output: 'static'`, used only at build for the content layer and HTML; Vite 8 (Rolldown)
+- **Effect 4** - Schemas (frontmatter, component props), services and layers, and the HTTP router and Node server (`@effect/platform-node`) the admin runs on
 - **Effect UI** (`effect/ui`) - Interactive components, mounted in the browser only and tested on their own with `HtmlScene`
 - **Sätteri** (`@astrojs/markdown-satteri`) - Astro's Rust Markdown pipeline, with this site's plugins in `src/markdown/`
 - **KaTeX** - Math, rendered at build time
@@ -37,9 +38,7 @@ npm run deploy:scratch # Build, bundle and deploy to a scratch Lambda Web Functi
 - `src/markdown/` - Markdown plugins: component tags, embeds (`embeds/` holds one module per kind), math, heading anchors; `content-mapper/` type-checks component tags for `tsc`
 - `src/components/` - Components, one module each with its props Schema and a test beside it, and `MountComponents.astro`, the script that mounts them
 - `src/markdown-components/` - The component interface (`components.ts`), the `<cg-component>` placeholder a tag becomes (`placeholder.ts`), and the browser-side element that mounts it (`mount.ts`)
-- `src/admin/` - The admin page at `/admin` (Effect, no Astro), session tokens, and the bundled article list
-- `src/cache/provider.ts` - Cache provider: in-memory LRU plus CloudFront headers
-- `src/fetch.ts` - Request entry: routes `/admin` to Effect, everything else to Astro
+- `src/admin/` - The admin server (Effect, no Astro): `main.ts` serves the routes in `server.ts`; session tokens; the article list it reads from the Markdown files
 - `deploy/` and `scripts/` - Lambda packaging and local scripts
 
 ### Content System
@@ -82,19 +81,18 @@ To add a component, write one module in `src/components/` that exports an Effect
 
 ### Rendering and Caching
 
-- Every page renders on demand. `routeRules` in `astro.config.ts` set how long a page stays cached; the cache provider keeps it in each execution environment's memory and sends `Cache-Control: public, s-maxage=…, max-age=0, stale-while-revalidate=…` for CloudFront.
-- Responses without a route rule (admin, 404, redirects) are sent with `Cache-Control: private, no-store`.
-- An article that places a component loads the `<cg-component>` element and the page's component map; each component's code loads only when its element appears. `[slug].astro` renders `MountComponents.astro`, which holds that script, only for such articles, so an article without components loads none of it. Those scripts are hashed static files, cached apart from the page.
+- `astro build` writes every page to `dist/`, `build.format: 'file'` style: `/articles/foo` is `dist/articles/foo.html`. Drafts are built too, so they open by URL, but are left out of listings and RSS. Nothing from Astro runs after the build, so caching is CloudFront's job: HTML and RSS until the next deploy purges them, and the hashed files in `dist/_astro/` for good.
+- An article that places a component loads the `<cg-component>` element and the page's component map; each component's code loads only when its element appears. `[slug].astro` renders `MountComponents.astro`, which holds that script, only for such articles, so an article without components loads none of it.
 
 ### Admin
 
-- The admin is a stub: `/admin` lists every article, drafts included, as server-rendered HTML. `src/fetch.ts` sends `/admin` and anything under it to an Effect `HttpRouter` before Astro sees the request, and the admin imports nothing from Astro; it reads the article files Vite bundles into the server.
+- The admin is a stub: `GET /admin` lists every article, drafts included, as HTML; any other path is a 404. It is a plain Node program on Effect's `HttpRouter` and `NodeHttpServer`, with no Astro and no bundler: Node runs `src/admin/main.ts` with type stripping, so the admin's local imports name `.ts` files. It reads the articles' Markdown from `ARTICLES_DIR` (default `src/content/articles`) on each request. Every response is `private, no-store`.
 - It needs a `cg_admin_session` cookie: an HS256 JWT signed with `ADMIN_SESSION_SECRET` whose `sub` is listed in `ADMIN_EMAILS`, the shape apps.debugjois.dev issues. Without one it answers 401. Until a sign-in flow exists, mint one with `ADMIN_SESSION_SECRET=… node scripts/admin-session.ts you@example.com`.
 
 ### Deployment
 
-- The site runs as a Lambda Web Function (Node 24, arm64). `scripts/deploy-scratch.sh` builds, bundles the server with Rolldown (only `sharp` stays in `node_modules`, installed for Linux arm64), adds `deploy/lambda-entry.js` as `index.js`, and runs `aws lambda-web deploy`.
-- CloudFront is not set up yet. Once it is, every deploy must purge it, since cached pages link the previous build's hashed assets.
+- The target: `dist/` goes to S3, and one CloudFront distribution serves it, sending `/admin*` (cookies forwarded, no caching) to the admin running as a Lambda Web Function. Further Effect apps would get their own path prefix, such as `/apps/<name>/`, and their own behavior.
+- Today `build-deploy.yml` builds and syncs `dist/` to the `cottongeeks-site` bucket on every push to `main`, which publishes the static site; nothing deploys the admin yet. `scripts/deploy-scratch.sh` and `deploy/lambda-entry.js` still package the old Astro server (`dist/server`), which the static build no longer writes, so they no longer work.
 
 ## Development Notes
 

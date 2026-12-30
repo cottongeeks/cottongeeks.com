@@ -7,7 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "start": "node dist/server/entry.mjs",
+    "admin": "node src/admin/main.ts",
     "astro": "astro",
     "lint": "astro sync && oxlint",
     "typecheck": "astro sync && tsc --noEmit --runExternalCode -p tsconfig.check.json",
@@ -18,8 +18,8 @@
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.5.1",
-    "@astrojs/node": "^11.2.2",
     "@astrojs/rss": "^4.0.20",
+    "@effect/platform-node": "^4.2.2",
     "@tailwindcss/vite": "^4.3.5",
     "@webtui/css": "^0.1.10",
     "@webtui/theme-catppuccin": "^0.0.5",

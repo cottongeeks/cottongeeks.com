@@ -1,11 +1,17 @@
 import { Config, Effect, Layer, Option, Redacted } from 'effect'
-import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from 'effect/http'
-import { articlePath, formatArticleDate } from '../domain/Article'
-import { listArticles } from './articles'
-import { verifySessionToken } from './session-token'
+import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
+// Node runs the admin with type stripping (see main.ts), so its local imports
+// name `.ts` files.
+import { articlePath, formatArticleDate } from '../domain/Article.ts'
+import { listArticles } from './articles.ts'
+import { verifySessionToken } from './session-token.ts'
 
 // The cookie that holds an admin's session token.
 export const SESSION_COOKIE = 'cg_admin_session'
+
+// Every admin response is per visitor, so neither CloudFront nor a browser
+// may keep it.
+const noStore = HttpServerResponse.setHeader('Cache-Control', 'private, no-store')
 
 // The admin the request's session cookie signs in: a token signed with
 // ADMIN_SESSION_SECRET for an email listed in ADMIN_EMAILS (comma-separated).
@@ -70,7 +76,7 @@ const AdminPage = HttpRouter.add(
     if (Option.isNone(admin)) {
       return HttpServerResponse.html(
         page('Sign in required', `<p>This page needs an admin session.</p>`),
-      ).pipe(HttpServerResponse.setStatus(401))
+      ).pipe(HttpServerResponse.setStatus(401), noStore)
     }
     const rows = (yield* listArticles).map(
       article => `<tr>
@@ -90,12 +96,16 @@ ${rows.join('\n')}
 </tbody>
 </table>`,
       ),
-    )
+    ).pipe(noStore)
   }),
 )
 
-// The admin as a web-standard `(Request) => Promise<Response>` handler, for
-// src/fetch.ts. It runs on Effect's HTTP router and never reaches Astro.
-export const admin = HttpRouter.toWebHandler(
-  AdminPage.pipe(Layer.provide(HttpServer.layerServices)),
+// Any other path or method.
+const NotFound = HttpRouter.add(
+  '*',
+  '*',
+  HttpServerResponse.text('Not found', { status: 404 }).pipe(noStore),
 )
+
+// The admin's routes. main.ts serves them over Node's HTTP server.
+export const AdminRoutes = Layer.mergeAll(AdminPage, NotFound)
