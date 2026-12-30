@@ -15,7 +15,7 @@ import {
 
 // The Markdown syntax articles are written in. The site's processor and the
 // content mapper parse with the same features, so they find the same tags.
-export const markdownFeatures: Features = { math: true }
+export const markdownFeatures = { math: true } satisfies Features
 
 // Astro passes Sätteri an article's body, trimmed and without its frontmatter,
 // so node positions count from the body's first line. This is how many lines of
