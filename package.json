@@ -13,8 +13,7 @@
     "typecheck": "astro sync && tsc --noEmit --runExternalCode -p tsconfig.check.json",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "test": "vitest run",
-    "deploy:scratch": "bash scripts/deploy-scratch.sh"
+    "test": "vitest run"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.5.1",
@@ -38,7 +37,6 @@
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
-    "rolldown": "^1.5.1",
     "typescript": "^7.1.2",
     "vite-plugin-oxlint": "^2.2.1",
     "vitest": "^5.1.2"

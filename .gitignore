@@ -23,6 +23,3 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 .claude
-
-# Lambda Web Function package (scripts/deploy-scratch.sh)
-deploy/build/

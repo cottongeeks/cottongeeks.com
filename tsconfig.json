@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "deploy/build"],
+  "exclude": ["dist"],
   "compilerOptions": {
     // Effect UI infers component types too widely without this.
     "exactOptionalPropertyTypes": true
