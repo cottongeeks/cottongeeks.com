@@ -19,6 +19,7 @@
     "@astrojs/markdown-satteri": "^0.5.1",
     "@astrojs/rss": "^4.0.20",
     "@effect/platform-node": "^4.2.2",
+    "@primer/octicons": "^19.44.0",
     "@tailwindcss/vite": "^4.3.5",
     "@webtui/css": "^0.1.10",
     "@webtui/theme-catppuccin": "^0.0.5",
