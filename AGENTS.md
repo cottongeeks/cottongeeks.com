@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This is **cottongeeks.com**, the website and blog of the Cottongeeks LLC consultancy. Astro builds every page to static HTML for S3 behind CloudFront, `/admin` is a separate Effect server meant for a Lambda Web Function, articles are Markdown with MDX-style component tags that mount Effect UI components in the browser, and the homepage background is Conway's Game of Life.
+This is **cottongeeks.com**, the website and blog of the Cottongeeks LLC consultancy. Astro builds every page to static HTML for S3 behind CloudFront, articles are Markdown with MDX-style component tags that mount Effect UI components in the browser, and the homepage background is Conway's Game of Life.
 
 ## Development Commands
 
@@ -16,7 +16,6 @@ npm run typecheck      # astro sync + tsc (TypeScript 7), with articles' frontma
 npm test               # vitest
 npm run fmt            # oxfmt
 npm run fmt:check
-npm run deploy:scratch # Deploy to the scratch Lambda Web Function (still targets the old server build; see Deployment)
 ```
 
 ## Architecture
@@ -39,7 +38,7 @@ npm run deploy:scratch # Deploy to the scratch Lambda Web Function (still target
 - `src/components/` - Components, one module each with its props Schema and a test beside it, and `MountComponents.astro`, the script that mounts them
 - `src/markdown-components/` - The component interface (`components.ts`), the `<cg-component>` placeholder a tag becomes (`placeholder.ts`), and the browser-side element that mounts it (`mount.ts`)
 - `src/admin/` - The admin server (Effect, no Astro): `main.ts` serves the routes in `server.ts`; session tokens; the article list it reads from the Markdown files
-- `deploy/` and `scripts/` - Lambda packaging and local scripts
+- `scripts/` - Local scripts, such as minting an admin session token
 
 ### Content System
 
@@ -81,7 +80,7 @@ To add a component, write one module in `src/components/` that exports an Effect
 
 ### Rendering and Caching
 
-- `astro build` writes every page to `dist/`, `build.format: 'file'` style: `/articles/foo` is `dist/articles/foo.html`. Drafts are built too, so they open by URL, but are left out of listings and RSS. Nothing from Astro runs after the build, so caching is CloudFront's job: HTML and RSS until the next deploy purges them, and the hashed files in `dist/_astro/` for good.
+- `astro build` writes every page to `dist/`, `build.format: 'file'` style: `/articles/foo` is `dist/articles/foo.html`. Drafts are built too, so they open by URL, but are left out of listings and RSS. Nothing from Astro runs after the build, so caching is up to CloudFront's settings. The files in `dist/_astro/` have hashed names, so they never go stale; HTML and RSS keep their names, and the deploy workflow does not invalidate CloudFront.
 - An article that places a component loads the `<cg-component>` element and the page's component map; each component's code loads only when its element appears. `[slug].astro` renders `MountComponents.astro`, which holds that script, only for such articles, so an article without components loads none of it.
 
 ### Admin
@@ -91,8 +90,8 @@ To add a component, write one module in `src/components/` that exports an Effect
 
 ### Deployment
 
-- The target: `dist/` goes to S3, and one CloudFront distribution serves it, sending `/admin*` (cookies forwarded, no caching) to the admin running as a Lambda Web Function. Further Effect apps would get their own path prefix, such as `/apps/<name>/`, and their own behavior.
-- Today `build-deploy.yml` builds and syncs `dist/` to the `cottongeeks-site` bucket on every push to `main`, which publishes the static site; nothing deploys the admin yet. `scripts/deploy-scratch.sh` and `deploy/lambda-entry.js` still package the old Astro server (`dist/server`), which the static build no longer writes, so they no longer work.
+- Merging to `main` deploys the site: `build-deploy.yml` runs `npm run build` and syncs `dist/` to the `cottongeeks-site` S3 bucket behind CloudFront. The `file` build format keeps the URLs and file names the site has always had.
+- The admin is not deployed. Its code and tests stay in `src/admin/`, and it runs locally with `npm run admin`. The plan is a Lambda Web Function that CloudFront sends `/admin*` to, with cookies forwarded and no caching; further Effect apps would get their own path prefix, such as `/apps/<name>/`.
 
 ## Development Notes
 
