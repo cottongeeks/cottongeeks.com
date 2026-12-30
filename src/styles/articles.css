@@ -8,6 +8,8 @@
   :root {
     --line-height: 1.5;
     --font-size: 20px;
+    /* Keep the short index aligned with articles that need a scrollbar. */
+    scrollbar-gutter: stable;
   }
 }
 
@@ -38,6 +40,12 @@
   display: flex;
   gap: 1ch;
   justify-self: end;
+}
+
+.nav-links a {
+  display: grid;
+  align-items: center;
+  height: 1lh;
 }
 
 .nav-left a,
