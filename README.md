@@ -1,3 +1,9 @@
+> [!WARNING]
+>
+> # This site has moved to [cottongeeks/platform](https://github.com/cottongeeks/platform)
+>
+> This repository is archived. Make all future changes in the new repository.
+
 Code for https://www.cottongeeks.com
 
 ## Dependency upgrades
