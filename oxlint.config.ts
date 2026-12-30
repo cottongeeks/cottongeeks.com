@@ -19,7 +19,7 @@ export default defineConfig({
   options: {
     typeAware: true,
   },
-  ignorePatterns: ['dist', '.astro'],
+  ignorePatterns: ['dist', '.astro', 'deploy/build'],
   rules: {
     // @eslint/js recommended rules outside the correctness category.
     'no-array-constructor': 'error',

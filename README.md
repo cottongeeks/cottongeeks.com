@@ -2,9 +2,9 @@ Code for https://www.cottongeeks.com
 
 ## Dependency upgrades
 
-Every upgrade arrives as a PR, and the CI workflow (format check, lint, build)
-runs on it. Low-risk PRs merge on their own once CI passes, and the merge
-deploys the site:
+Every upgrade arrives as a PR, and the CI workflow (format check, lint,
+typecheck, test, build) runs on it. Low-risk PRs merge on their own once CI
+passes, and the merge deploys the site:
 
 | Source                                    | Auto-merges | Notes                                                            |
 | ----------------------------------------- | ----------- | ---------------------------------------------------------------- |
