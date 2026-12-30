@@ -23,11 +23,12 @@ REPORT_FILE="$2"
 cd "$PROJECT_DIR"
 
 # Version policy, with the target appended per call below:
-#   --cooldown 3: versions must be 3 days old, so a compromised release is
+#   --cooldown: versions must be 3 days old, so a compromised release is
 #     likely pulled before it can merge automatically.
 #   --peer: hold back an upgrade until the installed packages that peer-depend
 #     on it support it. Without it, `npm install` fails with ERESOLVE.
-NCU_BASE=(npx npm-check-updates --cooldown 3 --peer)
+COOLDOWN_DAYS=3
+NCU_BASE=(npx npm-check-updates --cooldown "$COOLDOWN_DAYS" --peer)
 NCU=("${NCU_BASE[@]}" --target "${NCU_TARGET:-latest}")
 
 # Capture a readable before → after summary for the eventual PR body.
@@ -50,9 +51,9 @@ if [ "${NCU_TARGET:-latest}" = "latest" ]; then
   fi
 fi
 
-# Apply package.json updates and refresh the lockfile.
+# npm can resolve a caret range to a newer release than the one NCU selected.
 "${NCU[@]}" -u
-npm install
+npm install --min-release-age="$COOLDOWN_DAYS"
 
 # Persist the readable report for the PR body.
 printf '%s\n' "$REPORT" > "$REPORT_FILE"

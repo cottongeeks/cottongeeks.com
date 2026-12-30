@@ -43,7 +43,7 @@ jobs:
         run: bash ./.github/scripts/dep-upgrades.sh
 
       # Apply (don't just check) formatting so any reformatting introduced by an
-      # upgraded Prettier is included in the generated PR instead of failing the run.
+      # upgraded Oxfmt is included in the generated PR instead of failing the run.
       - name: Format
         if: steps.upgrades.outputs.root_updated == 'true'
         run: npm run fmt
