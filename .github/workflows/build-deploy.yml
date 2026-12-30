@@ -22,9 +22,9 @@ jobs:
           node-version: '24'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
-      - name: Build Vite project
+      - name: Build static site
         run: npm run build
 
       - name: Configure AWS credentials
@@ -33,5 +33,9 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: us-east-1
 
-      - name: Upload to S3
-        run: aws s3 sync dist/ s3://cottongeeks-site --delete
+      # Cached HTML still references the previous build's hashed assets.
+      - name: Upload assets before publishing pages
+        run: aws s3 sync dist/_astro/ s3://cottongeeks-site/_astro/
+
+      - name: Publish site and remove obsolete pages
+        run: aws s3 sync dist/ s3://cottongeeks-site --exclude '_astro/*' --delete
