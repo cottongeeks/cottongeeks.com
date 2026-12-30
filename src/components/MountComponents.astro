@@ -1,0 +1,13 @@
+---
+// Mounts an article's components in the browser. The article page renders
+// this only when its article places a component, and Astro adds a component's
+// <script> only to pages that render it, so other articles load no
+// JavaScript of their own.
+---
+
+<script>
+  import { articleComponents } from '../content/articles/components'
+  import { mountComponents } from '../markdown-components/mount'
+
+  mountComponents(articleComponents)
+</script>

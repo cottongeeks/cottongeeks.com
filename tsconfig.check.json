@@ -1,0 +1,23 @@
+{
+  // The project `npm run typecheck` checks: tsconfig.json, plus a content
+  // mapper (src/markdown/content-mapper) that type-checks each article's
+  // frontmatter against its Schema and its component tags against the map
+  // their page renders them with. Content mappers need
+  // `tsc --runExternalCode`, which oxlint's type-aware rules can't pass, so
+  // tsconfig.json leaves it out.
+  "extends": "./tsconfig.json",
+  "contentMappers": [
+    {
+      "package": "./src/markdown/content-mapper",
+      "extensions": [".md"],
+      "include": ["src/content/articles/*.md"],
+      "options": {
+        "components": {
+          "module": "src/content/articles/components.ts",
+          "export": "articleComponents"
+        },
+        "frontmatter": { "module": "src/domain/Article.ts", "export": "ArticleFrontmatter" }
+      }
+    }
+  ]
+}

@@ -6,26 +6,22 @@ draft: true
 description: 'This is a demo article. Checking <tags>.'
 ---
 
-import Counter from '../../components/Counter'
-import { Tweet } from '../../components/embeds'
+Welcome to my first article. This is a simple example of how to write content in Markdown with components.
 
-Welcome to my first article. This is a simple example of how to write content using MDX.
+## Markdown with components
 
-## What is MDX?
-
-MDX is an extension of Markdown that allows you to use JSX in your content. This means you can:
+Articles are plain Markdown. Components use MDX-style tags on their own line, so you can:
 
 - Write regular markdown
-- Use React components
-- Import and use other components
-- Add interactive elements
+- Place Effect UI components with `<Counter />`
+- Pass props as strings or `{JSON}`
 
 ### Example Code Block
 
 #### Javascript
 
 ```javascript
-console.log('Hello from MDX!')
+console.log('Hello from Markdown!')
 ```
 
 #### Go
@@ -40,11 +36,21 @@ func main() {
 
 Feel free to explore more articles on this site!
 
-### React component
+### Effect UI components
 
-Here's an interactive counter component:
+Mounted in the browser:
 
-<Counter client:load />
+<Counter />
+
+With props, across several lines:
+
+<Counter
+  initial={5}
+/>
+
+With a negative start:
+
+<Counter initial={-3} />
 
 ### Math
 
@@ -60,13 +66,7 @@ https://www.youtube.com/watch?v=AE4wxt70aUM
 
 ## Twitter Embed
 
-### Light (By default when using auto-embed)
-
 https://x.com/vikhyatk/status/1915356257164419168
-
-### Dark
-
-<Tweet theme="dark" id="https://x.com/vikhyatk/status/1915356257164419168" />
 
 ## Blockquote
 

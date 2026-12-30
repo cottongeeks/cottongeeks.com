@@ -1,25 +1,23 @@
 ---
+import 'katex/dist/katex.min.css'
+import { type ArticleFrontmatter, articlePath, formatArticleDate } from '../domain/Article'
 import BaseLayout from './BaseLayout.astro'
 
 interface Props {
-  title: string
-  date: Date
-  description: string
-  slug: string
+  article: ArticleFrontmatter
 }
 
-const { title, date, description, slug } = Astro.props
-
-const articleUrl = `https://www.cottongeeks.com/articles/${slug}`
+const { article } = Astro.props
+const articleUrl = new URL(articlePath(article), Astro.site).href
 ---
 
-<BaseLayout title={title} backlinkToArticles={true}>
+<BaseLayout title={article.title} backlinkToArticles={true}>
   <!-- Meta tags for social sharing -->
-  <meta slot="head" name="description" content={description} />
+  <meta slot="head" name="description" content={article.description} />
   <meta slot="head" property="og:type" content="article" />
   <meta slot="head" property="og:site_name" content="Cottongeeks" />
-  <meta slot="head" property="og:title" content={title} />
-  <meta slot="head" property="og:description" content={description} />
+  <meta slot="head" property="og:title" content={article.title} />
+  <meta slot="head" property="og:description" content={article.description} />
   <meta
     slot="head"
     property="og:image"
@@ -28,23 +26,11 @@ const articleUrl = `https://www.cottongeeks.com/articles/${slug}`
   <meta slot="head" property="og:url" content={articleUrl} />
   <meta slot="head" name="twitter:card" content="summary_large_image" />
 
-  <link
-    slot="head"
-    rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"
-    integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV"
-    crossorigin="anonymous"
-  />
-  <script slot="scripts" async src="https://platform.twitter.com/widgets.js"></script>
   <h1>
     {/* Explicit space: Astro 7's default compressHTML: 'jsx' drops the line break here. */}
-    {title}{' '}
-    <time class="text-gray-500" datetime={date.toISOString()}>
-      {date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })}
+    {article.title}{' '}
+    <time class="text-gray-500" datetime={article.date.toISOString()}>
+      {formatArticleDate(article.date)}
     </time>
   </h1>
   <slot />

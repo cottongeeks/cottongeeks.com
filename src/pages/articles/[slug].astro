@@ -1,30 +1,26 @@
 ---
 import { getCollection, render } from 'astro:content'
+import MountComponents from '../../components/MountComponents.astro'
+import { articlePath } from '../../domain/Article'
 import ArticleLayout from '../../layouts/ArticleLayout.astro'
-import { generateHtmlSlug } from '../../utils/slug'
 
-export async function getStaticPaths() {
-  const articles = await getCollection('articles')
-  return articles.map(article => {
-    const htmlSlug = generateHtmlSlug(article)
-    return {
-      params: {
-        slug: htmlSlug,
-      },
-      props: { article },
-    }
-  })
+// Drafts are left out of the listing and the feed but still render here, so a
+// draft can be shared by its URL before it is published.
+const path = `/articles/${Astro.params.slug}`
+const article = (await getCollection('articles')).find(({ data }) => articlePath(data) === path)
+if (article === undefined) {
+  // The 404 would otherwise take this route's cache rule, and CloudFront would
+  // keep it for an article published later at this URL.
+  Astro.cache.set(false)
+  return Astro.rewrite('/404')
 }
 
-const { article } = Astro.props
 const { Content } = await render(article)
+// Only an article that places a component loads the script that mounts them.
+const hasComponents = article.rendered?.html.includes('<cg-component') ?? false
 ---
 
-<ArticleLayout
-  title={article.data.title}
-  date={article.data.date}
-  description={article.data.description}
-  slug={generateHtmlSlug(article)}
->
+<ArticleLayout article={article.data}>
   <Content />
+  {hasComponents && <MountComponents />}
 </ArticleLayout>

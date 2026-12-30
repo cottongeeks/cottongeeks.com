@@ -1,27 +1,23 @@
 import rss from '@astrojs/rss'
-import { getCollection } from 'astro:content'
 import type { APIContext } from 'astro'
-import { generateHtmlSlug } from '../utils/slug'
+import { getCollection } from 'astro:content'
+import { articlePath } from '../domain/Article'
 
 export async function GET(context: APIContext) {
-  const articles = await getCollection('articles')
+  const site = context.site ?? 'https://www.cottongeeks.com'
+  const articles = await getCollection('articles', ({ data }) => !data.draft)
 
   return rss({
     title: 'Cottongeeks Blog',
     description: 'latest articles from cottongeeks',
-    site: context.site ?? 'https://www.cottongeeks.com',
+    site,
     trailingSlash: false,
-    items: articles
-      .filter(article => !article.data.draft)
-      .map(article => {
-        const fullUrl = `${context.site ?? 'https://www.cottongeeks.com'}/articles/${generateHtmlSlug(article)}`
-        return {
-          title: article.data.title,
-          pubDate: article.data.date,
-          link: `/articles/${generateHtmlSlug(article)}`,
-          content: `${article.data.description} <a href="${fullUrl}" style="text-decoration:none">→</a>`,
-        }
-      }),
+    items: articles.map(({ data }) => ({
+      title: data.title,
+      pubDate: data.date,
+      link: articlePath(data),
+      content: `${data.description} <a href="${new URL(articlePath(data), site).href}" style="text-decoration:none">→</a>`,
+    })),
     customData: '<language>en-us</language>',
   })
 }

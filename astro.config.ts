@@ -1,48 +1,39 @@
-import { defineConfig } from 'astro/config'
-
-import react from '@astrojs/react'
+import node from '@astrojs/node'
 import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from 'astro/config'
 import oxlint from 'vite-plugin-oxlint'
-
-import mdx from '@astrojs/mdx'
-import { unified } from '@astrojs/markdown-remark'
-import remarkMath from 'remark-math'
-import remarkEmbeds from './src/components/embeds/remark-plugin'
-import rehypeKatex from 'rehype-katex'
-import rehypeSlug from 'rehype-slug'
-import rehypeAutolinkHeadings from 'rehype-autolink-headings'
+import { markdownProcessor } from './src/markdown/processor'
 
 // https://astro.build/config
 export default defineConfig({
+  site: 'https://www.cottongeeks.com',
+  // Every page renders on demand in the Lambda Web Function, and the cache
+  // provider below decides how long the memory LRU and CloudFront keep it.
+  output: 'server',
+  adapter: node({ mode: 'standalone' }),
+  // `/articles/` redirects to `/articles`, as the CloudFront function did.
+  trailingSlash: 'never',
+  cache: {
+    provider: {
+      entrypoint: new URL('./src/cache/provider.ts', import.meta.url),
+      // No page reads the query string, so the memory cache keys pages by path
+      // alone and `/?a=1`, `/?a=2`, … can't push real pages out.
+      config: { max: 500, query: { include: [] } },
+    },
+  },
+  // Seconds each public page stays fresh (`maxAge`) and may then be served
+  // stale while it re-renders (`swr`). A deploy must purge CloudFront, since a
+  // cached page links the previous build's hashed assets. Routes without a
+  // rule, such as the admin and 404s, are never cached.
+  routeRules: {
+    '/': { maxAge: 3600, swr: 86400 },
+    '/articles': { maxAge: 600, swr: 86400, tags: ['articles'] },
+    '/articles/[slug]': { maxAge: 3600, swr: 86400, tags: ['articles'] },
+    '/rss.xml': { maxAge: 3600, swr: 86400, tags: ['articles'] },
+  },
+  markdown: { processor: markdownProcessor() },
   // Disable Astro's dev toolbar to avoid its missing source map requests in dev.
-  devToolbar: {
-    enabled: false,
-  },
-  integrations: [react(), mdx()],
-  markdown: {
-    // Astro 6.4+ pluggable Markdown pipeline: remark/rehype plugins are now
-    // configured directly on the unified processor instead of top-level options.
-    // `remarkEmbeds` replaces the astro-embed integration: it auto-converts bare
-    // embed URLs into components and injects their imports.
-    processor: unified({
-      remarkPlugins: [remarkMath, remarkEmbeds],
-      rehypePlugins: [
-        rehypeKatex,
-        rehypeSlug,
-        [
-          rehypeAutolinkHeadings,
-          {
-            behavior: 'append',
-            properties: { ariaHidden: true, tabIndex: -1, class: 'heading-anchor' },
-            content: { type: 'text', value: '¶' },
-          },
-        ],
-      ],
-    }),
-  },
-  build: {
-    format: 'file',
-  },
+  devToolbar: { enabled: false },
   vite: {
     plugins: [
       tailwindcss(),
